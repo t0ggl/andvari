@@ -34,15 +34,19 @@ Configure Andvari using the following environment variables:
 | `CONFIG_PATH` | Shared filesystem path for user metadata JSON files | `/config` |
 | `STORAGE_PATH` | Shared filesystem path for user data directories | `/data` |
 | `LISTEN_ADDR` | TCP address to bind HTTP and WebDAV server to | `:8080` |
-| `OIDC_ISSUER_URL` | Base URL of your OpenID Connect provider (e.g. Pocket ID) | *Required* |
-| `OIDC_CLIENT_ID` | OIDC client identifier | *Required* |
-| `OIDC_CLIENT_SECRET` | OIDC client secret | *Required* |
-| `OIDC_REDIRECT_URL` | Full callback URL (e.g. `https://andvari.domain.com/auth/callback`) | *Required* |
+| `OIDC_ISSUER_URL` | Base URL of your OpenID Connect provider (e.g. Pocket ID) | *Required for OIDC* |
+| `OIDC_CLIENT_ID` | OIDC client identifier | *Required for OIDC* |
+| `OIDC_CLIENT_SECRET` | OIDC client secret | *Required for OIDC* |
+| `OIDC_REDIRECT_URL` | Full callback URL (e.g. `https://andvari.domain.com/auth/callback`) | *Required for OIDC* |
 | `OIDC_SCOPES` | Scopes requested during OIDC authorization | `openid profile email groups` |
 | `OIDC_ADMIN_GROUP` | OIDC group name whose members gain admin impersonation | `admin` |
 | `OIDC_USERNAME_CLAIM` | Claim used to derive the local username | `preferred_username` |
+| `SINGLE_USER_USERNAME` | Username for single-user web sign-in | Unset |
+| `SINGLE_USER_PASSWORD` | Password for single-user web sign-in | Unset |
 | `SESSION_SECRET` | 32-byte secret for encrypted session cookies | *Auto-generated* |
 | `DEV_MODE` | Enable local dev mode without an external OIDC provider | `false` |
+
+With no OIDC setup, set both `SINGLE_USER_USERNAME` and `SINGLE_USER_PASSWORD` to sign in to the web dashboard. Use a strong password and serve the dashboard over HTTPS. When OIDC is configured, OIDC takes precedence and the single-user variables are ignored. WebDAV clients still authenticate with tokens generated in the dashboard.
 
 ---
 
@@ -97,6 +101,8 @@ docker run -d \
 | `OIDC_SCOPES` | `openid profile email groups` | Space-separated OIDC scopes |
 | `OIDC_ADMIN_GROUP` | `admin` | Group claim indicating administrator access |
 | `OIDC_USERNAME_CLAIM` | `preferred_username` | Token claim mapped to username |
+| `SINGLE_USER_USERNAME` | Unset | Username for single-user web sign-in |
+| `SINGLE_USER_PASSWORD` | Unset | Password for single-user web sign-in |
 | `SESSION_SECRET` | *(auto-generated)* | 32-byte secret key for HMAC cookie signing |
 | `DEV_MODE` | `false` | Mock OIDC authentication bypass for local testing |
 
@@ -106,7 +112,7 @@ docker run -d \
 
 * **WebDAV Endpoint**: `https://andvari.example.com/webdav/`
 * **Authentication**: HTTP Basic Auth
-  * **Username**: Your SSO username (e.g. `alice`)
+  * **Username**: Your dashboard username (e.g. `alice`)
   * **Password**: Your active token generated in the web portal (starts with `andv_...`)
 
 ### macOS Finder

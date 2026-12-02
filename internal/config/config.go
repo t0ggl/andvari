@@ -12,20 +12,22 @@ import (
 var Version = "dev"
 
 type Config struct {
-	ConfigPath        string
-	StoragePath       string
-	ListenAddr        string
-	OIDCIssuerURL     string
-	OIDCClientID      string
-	OIDCClientSecret  string
-	OIDCRedirectURL   string
-	OIDCScopes        []string
-	OIDCAdminGroup    string
-	OIDCUsernameClaim string
-	SessionSecret     []byte
-	DevMode           bool
-	DefaultQuotaBytes int64
-	WorkerDir         string
+	ConfigPath         string
+	StoragePath        string
+	ListenAddr         string
+	OIDCIssuerURL      string
+	OIDCClientID       string
+	OIDCClientSecret   string
+	OIDCRedirectURL    string
+	OIDCScopes         []string
+	OIDCAdminGroup     string
+	OIDCUsernameClaim  string
+	SingleUserUsername string
+	SingleUserPassword string
+	SessionSecret      []byte
+	DevMode            bool
+	DefaultQuotaBytes  int64
+	WorkerDir          string
 }
 
 func getEnv(key, defaultVal string) string {
@@ -101,20 +103,22 @@ func Load() *Config {
 	defaultQuotaBytes, _ := ParseBytes(defaultQuotaStr)
 
 	return &Config{
-		ConfigPath:        getEnv("CONFIG_PATH", "/config"),
-		StoragePath:       getEnv("STORAGE_PATH", "/data"),
-		ListenAddr:        getEnv("LISTEN_ADDR", ":8080"),
-		OIDCIssuerURL:     getEnv("OIDC_ISSUER_URL", ""),
-		OIDCClientID:      getEnv("OIDC_CLIENT_ID", ""),
-		OIDCClientSecret:  getEnv("OIDC_CLIENT_SECRET", ""),
-		OIDCRedirectURL:   getEnv("OIDC_REDIRECT_URL", ""),
-		OIDCScopes:        scopes,
-		OIDCAdminGroup:    getEnv("OIDC_ADMIN_GROUP", "admin"),
-		OIDCUsernameClaim: getEnv("OIDC_USERNAME_CLAIM", "preferred_username"),
-		SessionSecret:     sessionSecret,
-		DevMode:           devMode,
-		DefaultQuotaBytes: defaultQuotaBytes,
-		WorkerDir:         getEnv("WORKER_DIR", "/tmp/andvari-workers"),
+		ConfigPath:         getEnv("CONFIG_PATH", "/config"),
+		StoragePath:        getEnv("STORAGE_PATH", "/data"),
+		ListenAddr:         getEnv("LISTEN_ADDR", ":8080"),
+		OIDCIssuerURL:      getEnv("OIDC_ISSUER_URL", ""),
+		OIDCClientID:       getEnv("OIDC_CLIENT_ID", ""),
+		OIDCClientSecret:   getEnv("OIDC_CLIENT_SECRET", ""),
+		OIDCRedirectURL:    getEnv("OIDC_REDIRECT_URL", ""),
+		OIDCScopes:         scopes,
+		OIDCAdminGroup:     getEnv("OIDC_ADMIN_GROUP", "admin"),
+		OIDCUsernameClaim:  getEnv("OIDC_USERNAME_CLAIM", "preferred_username"),
+		SingleUserUsername: os.Getenv("SINGLE_USER_USERNAME"),
+		SingleUserPassword: os.Getenv("SINGLE_USER_PASSWORD"),
+		SessionSecret:      sessionSecret,
+		DevMode:            devMode,
+		DefaultQuotaBytes:  defaultQuotaBytes,
+		WorkerDir:          getEnv("WORKER_DIR", "/tmp/andvari-workers"),
 	}
 }
 
@@ -124,4 +128,14 @@ func (c *Config) UsersConfigDir() string {
 
 func (c *Config) UserStorageDir(username string) string {
 	return c.StoragePath + "/users/" + username
+}
+
+// SingleUserMode reports whether local credentials were supplied without an OIDC setup.
+func (c *Config) SingleUserMode() bool {
+	return !c.OIDCConfigured() && (c.SingleUserUsername != "" || c.SingleUserPassword != "")
+}
+
+func (c *Config) OIDCConfigured() bool {
+	return c.OIDCIssuerURL != "" || c.OIDCClientID != "" ||
+		c.OIDCClientSecret != "" || c.OIDCRedirectURL != ""
 }
