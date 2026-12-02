@@ -587,7 +587,12 @@ func (a *API) HandleCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	sessionCookie, err := a.wardenClient.CreateSession(claims.Username, claims.Groups, "")
+	a.startSession(w, r, claims.Username, claims.Groups)
+}
+
+func (a *API) startSession(w http.ResponseWriter, r *http.Request, username string, groups []string) {
+	isHTTPS := r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https"
+	sessionCookie, err := a.wardenClient.CreateSession(username, groups, "")
 	if err != nil {
 		http.Error(w, "failed to provision session: "+err.Error(), http.StatusInternalServerError)
 		return

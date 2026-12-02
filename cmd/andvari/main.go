@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
 	"errors"
 	"flag"
 	"fmt"
@@ -11,6 +13,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
@@ -47,23 +50,21 @@ func main() {
 		log.Fatalf("Failed to initialize user store: %v", err)
 	}
 
-	sessionManager := auth.NewSessionManager(cfg.SessionSecret)
-
-	ctx := context.Background()
-	oidcClient, err := auth.NewOIDCClient(
-		ctx,
-		cfg.OIDCIssuerURL,
-		cfg.OIDCClientID,
-		cfg.OIDCClientSecret,
-		cfg.OIDCRedirectURL,
-		cfg.OIDCScopes,
-		cfg.OIDCAdminGroup,
-		cfg.OIDCUsernameClaim,
-		cfg.DevMode,
-	)
+	oidcClient, err := initOIDC(cfg)
 	if err != nil {
-		log.Fatalf("Failed to initialize OIDC client: %v", err)
+		log.Fatalf("Failed to initialize authentication: %v", err)
 	}
+	sessionSecret := cfg.SessionSecret
+	if cfg.SingleUserMode() {
+		if _, err := userStore.UserStoragePath(cfg.SingleUserUsername); err != nil {
+			log.Fatal("Invalid SINGLE_USER_USERNAME")
+		}
+		// Keep OIDC cookies separate and expire local sessions when credentials change.
+		key := hmac.New(sha256.New, sessionSecret)
+		fmt.Fprintf(key, "andvari-single-user\x00%s\x00%s", cfg.SingleUserUsername, cfg.SingleUserPassword)
+		sessionSecret = key.Sum(nil)
+	}
+	sessionManager := auth.NewSessionManager(sessionSecret)
 
 	workerManager := worker.NewManager(cfg.WorkerDir, 5*time.Minute)
 	defer workerManager.Close()
@@ -140,20 +141,9 @@ func runWebCLI(args []string) {
 
 	wardenClient := warden.NewClient(*wardenSock)
 
-	ctx := context.Background()
-	oidcClient, err := auth.NewOIDCClient(
-		ctx,
-		cfg.OIDCIssuerURL,
-		cfg.OIDCClientID,
-		cfg.OIDCClientSecret,
-		cfg.OIDCRedirectURL,
-		cfg.OIDCScopes,
-		cfg.OIDCAdminGroup,
-		cfg.OIDCUsernameClaim,
-		cfg.DevMode,
-	)
+	oidcClient, err := initOIDC(cfg)
 	if err != nil {
-		log.Fatalf("Failed to initialize OIDC client: %v", err)
+		log.Fatalf("Failed to initialize authentication: %v", err)
 	}
 
 	webdavServer := webdav.NewServer(wardenClient)
@@ -194,8 +184,13 @@ func runWebCLI(args []string) {
 	mux.HandleFunc("/api/files/archive", apiServer.HandleArchiveDownload)
 
 	// Auth routes
-	mux.HandleFunc("/auth/login", apiServer.HandleLogin)
-	mux.HandleFunc("/auth/callback", apiServer.HandleCallback)
+	if cfg.SingleUserMode() {
+		mux.Handle("/auth/login", apiServer.PasswordLogin(cfg.SingleUserUsername, cfg.SingleUserPassword))
+		mux.HandleFunc("/auth/callback", http.NotFound)
+	} else {
+		mux.HandleFunc("/auth/login", apiServer.HandleLogin)
+		mux.HandleFunc("/auth/callback", apiServer.HandleCallback)
+	}
 	mux.HandleFunc("/auth/logout", apiServer.HandleLogout)
 
 	// Embedded Web UI SPA
@@ -227,4 +222,20 @@ func runWebCLI(args []string) {
 	if err := server.Shutdown(shutdownCtx); err != nil {
 		log.Printf("[web] forced shutdown error: %v", err)
 	}
+}
+
+func initOIDC(cfg *config.Config) (*auth.OIDCClient, error) {
+	if cfg.SingleUserMode() {
+		if strings.TrimSpace(cfg.SingleUserUsername) == "" || strings.Contains(cfg.SingleUserUsername, ":") || cfg.SingleUserPassword == "" {
+			return nil, errors.New("single-user login requires a valid SINGLE_USER_USERNAME and a nonempty SINGLE_USER_PASSWORD")
+		}
+		return nil, nil
+	}
+	if cfg.OIDCConfigured() && cfg.OIDCIssuerURL == "" {
+		return nil, errors.New("OIDC_ISSUER_URL is required when OIDC is configured")
+	}
+	return auth.NewOIDCClient(
+		context.Background(), cfg.OIDCIssuerURL, cfg.OIDCClientID, cfg.OIDCClientSecret,
+		cfg.OIDCRedirectURL, cfg.OIDCScopes, cfg.OIDCAdminGroup, cfg.OIDCUsernameClaim, cfg.DevMode,
+	)
 }

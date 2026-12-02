@@ -152,9 +152,6 @@ export const App: React.FC = () => {
 
           <div className="space-y-1">
             <h1 className="text-xl font-bold text-white tracking-tight">Andvari WebDAV</h1>
-            <p className="text-xs text-slate-400">
-              Redirecting to single sign-on...
-            </p>
           </div>
 
           <div className="flex items-center justify-center gap-2 py-2 text-sky-400 text-xs">
@@ -167,7 +164,7 @@ export const App: React.FC = () => {
             className="flex items-center justify-center gap-2 w-full py-2.5 px-4 bg-sky-600 hover:bg-sky-500 text-white rounded-xl text-xs font-semibold shadow-lg shadow-sky-600/20 transition cursor-pointer"
           >
             <LogIn className="w-4 h-4" />
-            <span>Sign in with SSO</span>
+            <span>Sign in</span>
           </a>
         </div>
       </div>
