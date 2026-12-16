@@ -35,7 +35,7 @@ ARG VERSION=dev
 RUN make build-backend
 
 # Stage 3: Minimal Non-Root Runtime
-FROM alpine:3.25.1@sha256:d9cf96350ec9866cddd85dd2e5aabdde338cd3171de5cac73f2d3f02f3eb21e6
+FROM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 
 COPY --from=backend-builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY --from=backend-builder /usr/share/zoneinfo /usr/share/zoneinfo
