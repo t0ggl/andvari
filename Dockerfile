@@ -14,7 +14,7 @@ COPY assets/icon.svg ./web/public/icon.svg
 RUN make build-frontend
 
 # Stage 2: Build Go Static Binary
-FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS backend-builder
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine@sha256:e721a25341dede69b3663852da9a94e5e0fba7441ec4408b562b50aff5a41523 AS backend-builder
 WORKDIR /app
 
 RUN apk add --no-cache ca-certificates tzdata make && \
