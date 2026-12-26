@@ -3,6 +3,7 @@
 <div align="center">
   <img src="assets/icon.svg" alt="Andvari Logo" width="96" height="96" />
   <h3>Zero-database multi-tenant WebDAV server</h3>
+  <p><a href="https://github.com/t0ggl/andvari">GitHub</a> &middot; <a href="https://github.com/t0ggl/andvari/pkgs/container/andvari">GHCR</a> &middot; <a href="https://github.com/t0ggl/andvari/issues">Issues</a></p>
 </div>
 
 ---
