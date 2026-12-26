@@ -17,12 +17,26 @@
   - Passwords/tokens are stored at rest using secure **Argon2id** hashes.
   - WebDAV requests verify against a sub-microsecond in-memory HMAC cache salted with an ephemeral startup key, completely bypassing Argon2id on high-frequency requests.
   - Cache invalidation via file `mtime` inspection ensures instant revocation on token updates.
-- **Strict Tenant Isolation**: Scopes each authenticated WebDAV connection directly to `/data/users/{username}/`, preventing access to other tenants or parent directories.
+- **Strict Tenant Isolation**: Runs a dedicated per-tenant worker process jailed to `/data/users/{username}/` via Linux Landlock LSM, preventing access to other tenants or parent directories at the kernel level.
 - **Token Rotation**: Supports up to 20 active tokens per user at any time for multi-device access and zero-downtime rotation.
 - **First-Login Splash & Onboarding**: Automatically provisions user directories and displays an interactive connection guide with copyable credentials and instructions for macOS Finder, Windows Explorer, GNOME Files, and rclone.
 - **Web File Explorer**: Built-in dark mode file manager supporting folder browsing, file downloading, and file/folder deletion.
 - **Admin Impersonation**: Users in the designated admin group can view and manage any tenant's dashboard and storage directly via a dropdown selector.
 - **Single Static Binary**: React frontend is embedded directly into the Go binary (`embed.FS`).
+
+---
+
+## Security Architecture
+
+Andvari is built with defense-in-depth for multi-tenant workloads rather than relying solely on application-level path checks. See [`docs/WARDEN_ARCHITECTURE.md`](docs/WARDEN_ARCHITECTURE.md) for the full design.
+
+- **Privilege Separation (Warden Control Plane)**: The public-facing web server (`andvari __web`) is treated as untrusted and has no direct access to user files (`/data`) or secrets/token hashes (`/config`). Authentication, session verification, and worker lifecycle management live in the privileged Warden process, reachable only over a local Unix domain socket (`warden.sock`).
+- **Kernel-Level Sandboxing (Linux Landlock LSM)**:
+  - The web server is denied access to `/data` and `/config` at the kernel level (`EACCES`).
+  - Each tenant runs in its own isolated worker process (`andvari __worker`) jailed strictly to `/data/users/<username>` via Landlock, preventing cross-tenant access even in the event of an application bug or path traversal.
+- **Restricted Execution**: Process execution (`execve`) is blocked on both the web server and tenant worker processes so a compromised request handler cannot spawn arbitrary binaries.
+- **Modern Credential & Session Security**: API/WebDAV tokens are stored as **Argon2id** hashes, verified via an ephemeral-salted in-memory HMAC cache with instant invalidation on token changes, and web UI sessions use HMAC-signed cookies managed exclusively by Warden.
+- **Scoped Rotation & Quota Enforcement**: Up to 20 active `andv_` tokens per user support zero-downtime rotation across devices, and storage quotas are enforced through Warden on worker responses.
 
 ---
 
