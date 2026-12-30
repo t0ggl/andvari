@@ -14,6 +14,8 @@ github.com/gorilla/securecookie v1.1.2 h1:YCIWL56dvtr73r6715mJs5ZvhtnY73hBvEF8kX
 github.com/gorilla/securecookie v1.1.2/go.mod h1:NfCASbcHqRSY+3a8tlWJwsQap2VX5pwzwo4h3eOamfo=
 github.com/landlock-lsm/go-landlock v0.11.2 h1:QS17AXv0o19V55BJFPpKhU/s6KC71nXvJZkjIvCyTYg=
 github.com/landlock-lsm/go-landlock v0.11.2/go.mod h1:3AwAZcTiexERgrATGcYh6E8qebWYxE3C2VyU3HkWzJE=
+github.com/landlock-lsm/go-landlock v0.11.3 h1:wbbVIz/8hqSGjKmHCwmx3YX5UwuN4SLzV9k2Buf/hew=
+github.com/landlock-lsm/go-landlock v0.11.3/go.mod h1:3AwAZcTiexERgrATGcYh6E8qebWYxE3C2VyU3HkWzJE=
 golang.org/x/crypto v0.59.0 h1:xS2jhqYbzNrpvkWP2YTDf4TJwBy3ykR03i8vFDxEc7c=
 golang.org/x/crypto v0.59.0/go.mod h1:veDyUwATGs3c+vN3VfTbzViMGXeTBk3WyhBOkn+F/4U=
 golang.org/x/crypto v0.60.0 h1:ZZMKc4TJTB73XU6H3cfAlI5bOWTnn47DUwAop52Vv/I=
